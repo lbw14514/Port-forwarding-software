@@ -28,7 +28,7 @@ namespace PortForwarder
                     "内核未部署", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            this.Text = "端口转发管理器 - by 雾雨卢本伟";
+            this.Text = "端口转发管理器 - by 宇佐煎香鱼";
             this.Size = new Size(460, 380);
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
@@ -92,7 +92,7 @@ namespace PortForwarder
 
             lblStatus = new Label
             {
-                Text = "状态 就绪 - by 雾雨卢本伟",
+                Text = "状态 就绪 - by 宇佐煎香鱼",
                 Location = new Point(20, 340),
                 AutoSize = true
             };
@@ -288,10 +288,10 @@ namespace PortForwarder
                         "启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     _kernel.Dispose();
                     _kernel = null;
-                    lblStatus.Text = "状态 未启动 - by 雾雨卢本伟";
+                    lblStatus.Text = "状态 未启动 - by 宇佐煎香鱼";
                     return;
                 }
-                lblStatus.Text = "转发已启动 - by 雾雨卢本伟";
+                lblStatus.Text = "转发已启动 - by 宇佐煎香鱼";
             }
             catch (Exception ex)
             {
