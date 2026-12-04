@@ -43,8 +43,7 @@ public class Forward {
                 } catch (Exception e) {
                     System.err.println("connection error: " + e);
                 } finally {
-                    // Close both ends even when either direction throws, so the
-                    // target socket no longer leaks on the error path.
+                    // 两端都关 出错时目标 socket 不泄漏
                     try { client.close(); } catch (Exception e) {}
                     if (target != null) { try { target.close(); } catch (Exception e) {} }
                 }

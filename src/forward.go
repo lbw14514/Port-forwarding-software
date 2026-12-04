@@ -27,12 +27,19 @@ func main() {
         os.Exit(1)
     }
     fmt.Printf("Go kernel forwarding: %s -> %s\n", listenAddr, targetAddr)
+    acceptFailures := 0
     for {
         client, err := ln.Accept()
         if err != nil {
-            fmt.Fprintf(os.Stderr, "accept failed: %v\n", err)
+            // 监听套接字坏掉时 Accept 立刻报错 不退出就是空转
+            acceptFailures++
+            fmt.Fprintf(os.Stderr, "accept failed (%d in a row): %v\n", acceptFailures, err)
+            if acceptFailures >= 5 {
+                os.Exit(1)
+            }
             continue
         }
+        acceptFailures = 0
         target, err := net.Dial("tcp", targetAddr)
         if err != nil {
             fmt.Fprintf(os.Stderr, "connect target %s failed: %v\n", targetAddr, err)

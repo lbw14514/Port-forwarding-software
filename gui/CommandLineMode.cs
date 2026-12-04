@@ -103,7 +103,7 @@ namespace PortForwarder
                     return;
                 }
                 process.WaitForExit();
-                // Propagate the kernel exit code to our own exit code.
+                // 退出码原样传给上层 调用方据此判断内核是否正常
                 Environment.ExitCode = process.ExitCode;
             }
             catch (Exception ex)

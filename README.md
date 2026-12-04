@@ -49,7 +49,7 @@ dotnet run --project gui -c Release
 GUI 启动时会把嵌进 exe 的内核解压到 `%TEMP%\PortForwardTool` 这一步是可选的 不部署也能开界面 只是启动对应内核时会提示文件不存在
 
 1 在 `gui/Resources/` 下放这些文件 目录不存在就新建 该目录已加进 .gitignore
-   - `node.exe` 从 https://nodejs.org/downloads 下载 win-x64 版 仓库没锁死 Node 版本 选当前 LTS 就行
+   - `node.exe` 用当前 LTS 版即可 仓库没有锁 node 版本 从 https://nodejs.org/downloads 下 win-x64 版
    - `middle.js` 从 `kernel/middle.js` 复制
    - `forward_kernel.exe` C++ 内核构建产物
    - `python_forward.exe` `go_forward.exe` `rust_forward.exe` `java_forward.exe` 各自构建产物

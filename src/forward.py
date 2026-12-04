@@ -59,10 +59,17 @@ def main():
         sys.exit(1)
     server.listen(BACKLOG)
     print(f"Python 内核转发: {listen_host}:{listen_port} -> {target_host}:{target_port}")
+    accept_failures = 0
     while True:
         try:
             client, _ = server.accept()
-        except OSError:
+            accept_failures = 0
+        except OSError as e:
+            # 监听套接字坏掉时 accept 立刻报错 不退出就是空转
+            accept_failures += 1
+            print(f"accept 失败 连续 {accept_failures} 次 {e}", file=sys.stderr)
+            if accept_failures >= 5:
+                sys.exit(1)
             continue
         threading.Thread(target=handle, args=(client, target_host, target_port), daemon=True).start()
 

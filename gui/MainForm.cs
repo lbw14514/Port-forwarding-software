@@ -1,6 +1,8 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Net;
+using System.Net.NetworkInformation;
 using System.Threading;
 using System.Windows.Forms;
 using System.Diagnostics;
@@ -111,8 +113,7 @@ namespace PortForwarder
             return KernelMap.KernelNames()[cbKernel.SelectedIndex];
         }
 
-        // Reads and validates the four text fields. Hosts and ports end up in
-        // command lines and .bat files, so only well-formed values are accepted.
+        // 四个框的唯一校验入口 值会进入命令行与 .bat 只放行合法字符
         private bool TryGetInputs(out string listenHost, out string listenPort,
                                   out string targetHost, out string targetPort)
         {
@@ -134,6 +135,33 @@ namespace PortForwarder
                 return false;
             }
             return true;
+        }
+
+        // 只读查系统监听表 端口已被监听就拒绝 避免起第二份内核
+        private static bool IsPortInUse(string host, int port)
+        {
+            IPAddress requested = IPAddress.Any;
+            if (IPAddress.TryParse(host, out IPAddress? parsed) && parsed != null)
+                requested = parsed;
+
+            IPEndPoint[] listeners;
+            try
+            {
+                listeners = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
+            }
+            catch (NetworkInformationException)
+            {
+                // 查不到就当没占用 真正冲突内核会 bind 失败报出来
+                return false;
+            }
+            foreach (IPEndPoint ep in listeners)
+            {
+                if (ep.Port != port)
+                    continue;
+                if (requested.Equals(IPAddress.Any) || ep.Address.Equals(IPAddress.Any) || ep.Address.Equals(requested))
+                    return true;
+            }
+            return false;
         }
 
         private void ShowTopology()
@@ -194,6 +222,24 @@ namespace PortForwarder
             if (!TryGetInputs(out string listenHost, out string listenPort,
                               out string targetHost, out string targetPort))
                 return;
+
+            if (_kernel != null)
+            {
+                if (!_kernel.HasExited)
+                {
+                    MessageBox.Show("内核已在运行 不要重复启动\n要换参数请先关掉窗口再重新打开", "已在运行",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                _kernel.Dispose();
+                _kernel = null;
+            }
+            if (IsPortInUse(listenHost, int.Parse(listenPort)))
+            {
+                MessageBox.Show($"监听端口 {listenPort} 已被占用\n可能之前起的内核还在跑 或别的程序占着这个端口",
+                    "端口被占用", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             string kernel = GetKernelName();
             string exePath = KernelMap.ExePath(kernel);

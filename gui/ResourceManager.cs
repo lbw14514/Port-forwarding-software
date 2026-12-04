@@ -53,7 +53,11 @@ namespace PortForwarder
                     return false;
                 byte[] expected = SHA256.HashData(embedded);
                 byte[] actual = SHA256.HashData(existing);
-                return expected.SequenceEqual(actual);
+                bool same = expected.SequenceEqual(actual);
+                // 上面把内嵌流读到底了 位置绕回去 否则调用方复制到的是空文件
+                if (embedded.CanSeek)
+                    embedded.Position = 0;
+                return same;
             }
         }
     }
