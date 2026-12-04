@@ -16,6 +16,13 @@ import os
 import socket
 import subprocess
 import sys
+
+# Windows 控制台默认 cp1252 直接打印中文会抛 UnicodeEncodeError
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 import threading
 import time
 
