@@ -58,4 +58,4 @@ python tests/smoke.py build/Release/forward_kernel.exe
 
 ## 许可证
 
-MIT 或 GPL-2.0 任选其一 全文在 `LICENSE-MIT` 与 `LICENSE`
+MIT 全文见 `LICENSE`

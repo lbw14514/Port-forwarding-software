@@ -75,9 +75,9 @@ dotnet run --project gui -c Release -- --kernel node --listen-port 8080 --target
 
 ## 许可证
 
-MIT 或 GPL-2.0 任选其一
+MIT
 
-两份全文分别在 `LICENSE-MIT` 和 `LICENSE` 想用哪份就用哪份 不需要同时遵守
+全文见 `LICENSE`
 
 ---
 

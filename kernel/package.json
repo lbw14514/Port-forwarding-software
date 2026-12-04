@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Node.js port forwarding kernel (kernel/middle.js)",
-  "license": "MIT OR GPL-2.0",
+  "license": "MIT",
   "main": "middle.js",
   "scripts": {
     "start": "node middle.js"
