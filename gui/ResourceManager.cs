@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 
 namespace PortForwarder
 {
@@ -8,9 +10,7 @@ namespace PortForwarder
     {
         public static readonly string TempDir = Path.Combine(Path.GetTempPath(), "PortForwardTool");
 
-        // Extracts the embedded kernels into TempDir. Files already present are
-        // left alone. Returns the names of kernels that are neither embedded
-        // nor deployed, so callers can tell the user what will not work.
+        // 内嵌内核解压到临时目录 内容一致就不覆盖 否则发布新内核后还在用旧副本
         public static List<string> ExtractAll()
         {
             Directory.CreateDirectory(TempDir);
@@ -28,23 +28,33 @@ namespace PortForwarder
             foreach (var res in resources)
             {
                 string dest = Path.Combine(TempDir, res);
-                if (File.Exists(dest))
-                    continue;
                 using (var stream = Assembly.GetExecutingAssembly()
                     .GetManifestResourceStream("PortForwarder.Resources." + res))
                 {
-                    if (stream != null)
-                    {
-                        using (var fs = new FileStream(dest, FileMode.Create))
-                            stream.CopyTo(fs);
-                    }
-                    else
+                    if (stream == null)
                     {
                         missing.Add(res);
+                        continue;
                     }
+                    if (File.Exists(dest) && SameContent(stream, dest))
+                        continue;
+                    using (var fs = new FileStream(dest, FileMode.Create))
+                        stream.CopyTo(fs);
                 }
             }
             return missing;
+        }
+
+        private static bool SameContent(Stream embedded, string dest)
+        {
+            using (var existing = File.OpenRead(dest))
+            {
+                if (existing.Length != embedded.Length)
+                    return false;
+                byte[] expected = SHA256.HashData(embedded);
+                byte[] actual = SHA256.HashData(existing);
+                return expected.SequenceEqual(actual);
+            }
         }
     }
 }

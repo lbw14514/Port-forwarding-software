@@ -3,9 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace PortForwarder
 {
-    // Single source of truth for kernel names, kernel executable names,
-    // the shared defaults and input validation. Used by both the GUI and
-    // command line mode so the two cannot drift apart.
+    // 内核名 默认值 校验的唯一出处 GUI 与命令行共用
     public static class KernelMap
     {
         public static readonly string[] DisplayNames = { "Node.js", "C++", "Python", "Go", "Rust", "Java" };
@@ -15,13 +13,12 @@ namespace PortForwarder
         public static readonly string DefaultTargetHost = "127.0.0.1";
         public static readonly string DefaultTargetPort = "80";
 
-        // Hosts end up in command lines and .bat files; only allow values
-        // made of letters/digits/dots/dashes so user input can never inject
-        // commands. Hostnames and IPv4 addresses both match.
+        // 这些值会进入命令行与 bat 只允许字母数字点横线
         private static readonly Regex HostRegex = new Regex(@"^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$");
 
         public static bool IsValidHost(string host)
         {
+            // 253 是 DNS 域名长度上限
             return !string.IsNullOrEmpty(host) && host.Length <= 253 && HostRegex.IsMatch(host);
         }
 

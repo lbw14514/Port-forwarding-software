@@ -16,7 +16,7 @@ const targetHost  = getArg('--target-host', '127.0.0.1');
 const targetPort  = parseInt(getArg('--target-port', '80'), 10);
 
 // 这些值会进入命令行，只允许格式正确的值，避免用户输入注入命令
-const isValidHost = (h) => /^[\w.-]+$/.test(h);
+const isValidHost = (h) => /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(h);
 const isValidPort = (p) => Number.isInteger(p) && p >= 1 && p <= 65535;
 if (!isValidHost(listenHost) || !isValidHost(targetHost) ||
     !isValidPort(listenPort) || !isValidPort(targetPort)) {

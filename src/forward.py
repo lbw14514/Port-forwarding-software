@@ -2,7 +2,9 @@ import sys
 import socket
 import threading
 
+# 4KB 单次转发块 内存与吞吐的折中 未实测
 BUF_SIZE = 4096
+# 128 与 Java 内核的 backlog 一致 未实测
 BACKLOG = 128
 
 

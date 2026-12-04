@@ -1,8 +1,18 @@
-﻿# 编译产物
+# 编译产物
 *.exe
 *.pdb
 *.jar
 *.dll
+build/
+obj/
+bin/
+*.class
+*.cache
+CMakeCache.txt
+CMakeFiles/
+*.obj
+*.ilk
+*.sln
 
 # Node.js
 node_modules/

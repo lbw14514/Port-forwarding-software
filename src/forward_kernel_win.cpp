@@ -1,15 +1,16 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <thread>
 #pragma comment(lib, "ws2_32.lib")
 
+// 8KB 单次转发块 吞吐与内存的折中 待测
 static const int BUF_SIZE = 8192;
 
-// send() may accept only part of the buffer; a plain send() silently
-// corrupts the stream when that happens.
+// send 可能只发出一部分 不循环会截断数据流
 static bool send_all(SOCKET sock, const char* buf, int len) {
     while (len > 0) {
         int sent = send(sock, buf, len, 0);
@@ -30,14 +31,13 @@ static void forward(SOCKET src, SOCKET dst) {
 }
 
 static bool parse_port(const char* text, u_short* out) {
-    try {
-        long value = std::stol(text);
-        if (value < 1 || value > 65535) return false;
-        *out = static_cast<u_short>(value);
-        return true;
-    } catch (...) {
-        return false;
-    }
+    char* end = nullptr;
+    long value = std::strtol(text, &end, 10);
+    // 80abc 这类尾随垃圾要拒掉 其它五个内核都不接受
+    if (end == text || *end != '\0') return false;
+    if (value < 1 || value > 65535) return false;
+    *out = static_cast<u_short>(value);
+    return true;
 }
 
 static bool parse_ipv4(const std::string& host, in_addr* out) {
@@ -111,13 +111,24 @@ int main(int argc, char* argv[]) {
 
     std::cout << "C++ kernel forwarding: " << argv[1] << ":" << argv[2]
               << " -> " << argv[3] << ":" << argv[4] << std::endl;
+    bool listen_broken = false;
+    int accept_failures = 0;
     while (true) {
         sockaddr_in client_addr{}; int addr_len = sizeof(client_addr);
         SOCKET client = accept(listen_sock, (sockaddr*)&client_addr, &addr_len);
-        if (client == INVALID_SOCKET) continue;
+        if (client == INVALID_SOCKET) {
+            // 监听套接字坏掉时 accept 会立即失败 不退出就是 100% CPU 空转
+            if (++accept_failures >= 5) {
+                std::cerr << "accept() failed 5 times in a row: " << WSAGetLastError() << std::endl;
+                listen_broken = true;
+                break;
+            }
+            continue;
+        }
+        accept_failures = 0;
         std::thread(client_handler, client, argv[3], target_port).detach();
     }
     closesocket(listen_sock);
     WSACleanup();
-    return 0;
+    return listen_broken ? 1 : 0;
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Threading;
 using System.Windows.Forms;
 using System.Diagnostics;
 
@@ -12,6 +13,7 @@ namespace PortForwarder
         private TextBox txtListenHost, txtListenPort, txtTargetHost, txtTargetPort;
         private Button btnTopology, btnGenerateBat, btnStart;
         private Label lblStatus;
+        private Process? _kernel;
 
         public MainForm()
         {
@@ -19,12 +21,12 @@ namespace PortForwarder
             if (missing.Count > 0)
             {
                 MessageBox.Show(
-                    "以下内核文件未部署，启动对应内核时会失败：\n" + string.Join("\n", missing) +
-                    "\n\n请阅读 README.md 的「内核部署」章节。",
+                    "以下内核文件未部署 启动对应内核时会失败\n" + string.Join("\n", missing) +
+                    "\n\n请阅读 README.md 的「内核部署」章节",
                     "内核未部署", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            this.Text = "端口转发管理器 - by wuyulbw";
+            this.Text = "端口转发管理器 - by 雾雨卢本伟";
             this.Size = new Size(460, 380);
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
@@ -32,7 +34,7 @@ namespace PortForwarder
 
             Label lblListenAddr = new Label
             {
-                Text = "本机监听地址 (别人连你的哪台电脑? 例如: 0.0.0.0 表示所有网卡, 127.0.0.1 仅本机):",
+                Text = "本机监听地址 (别人连你的哪台电脑 例如 0.0.0.0 表示所有网卡 127.0.0.1 仅本机)",
                 Location = new Point(20, 20),
                 AutoSize = true
             };
@@ -40,7 +42,7 @@ namespace PortForwarder
 
             Label lblListenPort = new Label
             {
-                Text = "本机监听端口 (别人访问你的哪个端口? 也就是「转发入口端口」, 例如: 8080):",
+                Text = "本机监听端口 (别人访问你的哪个端口 也就是「转发入口端口」 例如 8080)",
                 Location = new Point(20, 80),
                 AutoSize = true
             };
@@ -48,7 +50,7 @@ namespace PortForwarder
 
             Label lblTargetAddr = new Label
             {
-                Text = "目标服务器地址 (最终数据要发给谁? 例如: 192.168.1.100):",
+                Text = "目标服务器地址 (最终数据要发给谁 例如 192.168.1.100)",
                 Location = new Point(20, 140),
                 AutoSize = true
             };
@@ -56,7 +58,7 @@ namespace PortForwarder
 
             Label lblTargetPort = new Label
             {
-                Text = "目标服务器端口 (最终服务的端口, 也就是「原来服务的端口」, 例如网站是80):",
+                Text = "目标服务器端口 (最终服务的端口 也就是「原来服务的端口」 例如网站是 80)",
                 Location = new Point(20, 200),
                 AutoSize = true
             };
@@ -64,7 +66,7 @@ namespace PortForwarder
 
             Label lblKernel = new Label
             {
-                Text = "选择转发内核:",
+                Text = "选择转发内核",
                 Location = new Point(20, 260),
                 AutoSize = true
             };
@@ -88,7 +90,7 @@ namespace PortForwarder
 
             lblStatus = new Label
             {
-                Text = "状态：就绪 - by wuyulbw",
+                Text = "状态 就绪 - by 雾雨卢本伟",
                 Location = new Point(20, 340),
                 AutoSize = true
             };
@@ -121,13 +123,13 @@ namespace PortForwarder
 
             if (!KernelMap.IsValidHost(listenHost) || !KernelMap.IsValidHost(targetHost))
             {
-                MessageBox.Show("地址只能包含字母、数字、点和横线（例如 0.0.0.0 或 192.168.1.100）。",
+                MessageBox.Show("地址只能包含字母、数字、点和横线 例如 0.0.0.0 或 192.168.1.100",
                     "输入无效", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
             if (!KernelMap.IsValidPort(listenPort) || !KernelMap.IsValidPort(targetPort))
             {
-                MessageBox.Show("端口必须是 1-65535 的整数。", "输入无效",
+                MessageBox.Show("端口必须是 1-65535 的整数", "输入无效",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
@@ -143,8 +145,8 @@ namespace PortForwarder
                 $"   │  本机转发  │\n" +
                 $"   └──────────┘\n" +
                 $"        ↓\n" +
-                $"   转发到：{txtTargetHost.Text}:{txtTargetPort.Text} (目标服务)\n" +
-                $"内核：{cbKernel.SelectedItem}";
+                $"   转发到 {txtTargetHost.Text}:{txtTargetPort.Text} (目标服务)\n" +
+                $"内核 {cbKernel.SelectedItem}";
             MessageBox.Show(msg, "转发拓扑图");
         }
 
@@ -162,9 +164,9 @@ namespace PortForwarder
                 "chcp 65001 >nul\r\n" +
                 "echo ====================================\r\n" +
                 "echo   端口转发已启动\r\n" +
-                $"echo   监听地址: {listenHost}:{listenPort}\r\n" +
-                $"echo   目标地址: {targetHost}:{targetPort}\r\n" +
-                $"echo   转发方向: 从 {listenHost}:{listenPort} --> {targetHost}:{targetPort}\r\n" +
+                $"echo   监听地址 {listenHost}:{listenPort}\r\n" +
+                $"echo   目标地址 {targetHost}:{targetPort}\r\n" +
+                $"echo   转发方向 从 {listenHost}:{listenPort} 到 {targetHost}:{targetPort}\r\n" +
                 "echo ====================================\r\n";
 
             if (kernel == "node")
@@ -183,7 +185,7 @@ namespace PortForwarder
             File.WriteAllText(batFilePath, batContent, System.Text.Encoding.UTF8);
 
             lblStatus.Text = $"已生成 启动转发.bat 到桌面 ({batFilePath})";
-            MessageBox.Show($"已生成批处理文件：\n{batFilePath}\n\n双击即可启动转发。", "生成成功",
+            MessageBox.Show($"已生成批处理文件\n{batFilePath}\n\n双击即可启动转发", "生成成功",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
@@ -197,7 +199,7 @@ namespace PortForwarder
             string exePath = KernelMap.ExePath(kernel);
             if (!File.Exists(exePath))
             {
-                MessageBox.Show($"内核文件不存在：\n{exePath}\n\n请阅读 README.md 的「内核部署」章节。",
+                MessageBox.Show($"内核文件不存在\n{exePath}\n\n请阅读 README.md 的「内核部署」章节",
                     "内核未部署", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
@@ -224,21 +226,49 @@ namespace PortForwarder
                     psi.Arguments = $"{listenHost} {listenPort} {targetHost} {targetPort}";
                 }
 
-                using (Process? process = Process.Start(psi))
+                _kernel = Process.Start(psi);
+                if (_kernel == null)
                 {
-                    if (process == null)
-                    {
-                        MessageBox.Show("启动失败：进程未能创建。", "错误",
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        return;
-                    }
+                    MessageBox.Show("启动失败 进程未能创建", "错误",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
                 }
-                lblStatus.Text = "转发已启动 - by wuyulbw";
+
+                // 200ms 给内核留出报 bind 失败的时间 估算值
+                Thread.Sleep(200);
+                if (_kernel.HasExited)
+                {
+                    MessageBox.Show($"内核启动后立即退出 退出码 {_kernel.ExitCode}\n请检查端口是否被占用",
+                        "启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    _kernel.Dispose();
+                    _kernel = null;
+                    lblStatus.Text = "状态 未启动 - by 雾雨卢本伟";
+                    return;
+                }
+                lblStatus.Text = "转发已启动 - by 雾雨卢本伟";
             }
             catch (Exception ex)
             {
-                MessageBox.Show("启动失败：" + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("启动失败 " + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if (_kernel != null)
+            {
+                try
+                {
+                    // GUI 退出后内核不能继续占着端口
+                    if (!_kernel.HasExited) _kernel.Kill();
+                }
+                catch (Exception)
+                {
+                }
+                _kernel.Dispose();
+                _kernel = null;
+            }
+            base.OnFormClosed(e);
         }
     }
 }
