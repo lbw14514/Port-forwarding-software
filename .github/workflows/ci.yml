@@ -28,7 +28,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.20'          # 取自 src/go.mod:3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: cd src && go vet forward.go && go build -o go_forward forward.go
+      - run: python tests/smoke.py src/go_forward
 
   rust:
     runs-on: ubuntu-latest
@@ -37,7 +41,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable   # 版本未在仓库声明
         with:
           components: clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: cd src && cargo clippy -- -D warnings && cargo build --release
+      - run: python tests/smoke.py src/target/release/rust_forward
 
   java:
     runs-on: ubuntu-latest
@@ -47,7 +55,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'          # 版本未在仓库声明 17 是 LTS 兜底
-      - run: cd src && javac -Xlint:all Forward.java
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: javac -encoding UTF-8 -Xlint:all -d build/java src/Forward.java
+      - run: python tests/smoke.py -- java -cp build/java Forward
 
   script-langs:
     runs-on: ubuntu-latest
@@ -57,7 +69,10 @@ jobs:
         with:
           python-version: '3.12'      # 版本未在仓库声明
       - run: python -m py_compile src/forward.py
+      - run: python tests/smoke.py -- python src/forward.py
       - uses: actions/setup-node@v4
         with:
           node-version: '20'          # 版本未在仓库声明
       - run: node --check kernel/middle.js
+      # 这个内核只认 --flag 用占位符传四元组 不再追加位置参数
+      - run: python tests/smoke.py -- node kernel/middle.js --kernel node --listen-host '{listen_host}' --listen-port '{listen_port}' --target-host '{target_host}' --target-port '{target_port}'

@@ -4,6 +4,8 @@ use std::env;
 
 fn forward(mut src: TcpStream, mut dst: TcpStream) {
     let _ = std::io::copy(&mut src, &mut dst);
+    // 单向读完就关写端 让对端收到 EOF 而不是一直等
+    let _ = dst.shutdown(std::net::Shutdown::Write);
 }
 
 fn main() {
@@ -51,8 +53,8 @@ fn main() {
                     Ok(t) => t,
                     Err(_) => return,
                 };
-                thread::spawn(move || forward(c, t));
-                forward(client, target);
+                thread::spawn(move || forward(c, t)); // 客户端 -> 目标
+                forward(target, client); // 目标 -> 客户端
             }
         });
     }

@@ -41,13 +41,26 @@ C++ 依赖 winsock2 只能在 Windows 上构建 其它内核跨平台
 
 ## 测试与 CI
 
-CI 在 `.github/workflows/ci.yml` 六个 job 分别编译 C# C++ Go Rust Java 与脚本语言 版本号没在仓库里声明的用注释标了
+CI 在 `.github/workflows/ci.yml` 六个 job 分别编译 C# C++ Go Rust Java 与脚本语言 版本号没在仓库里声明的用注释标了 除 C# 外的五个内核每次都跑一次真实转发冒烟
 
-冒烟测试只验一件事 起一个本地回显服务 让内核转发一次 断言收到的字节与发出的相同
+冒烟测试起一个本地回显目标 让内核转发两条连接 双向各约 256 KB 断言字节完全一致 目标先发一行再回显 两个方向都覆盖
 
 ```
+# 单个可执行文件 监听四元组追加在后面
 python tests/smoke.py build/Release/forward_kernel.exe
+python tests/smoke.py src/target/release/rust_forward
+
+# 任意启动命令 用 -- 分隔 四元组还是追加在后面
+python tests/smoke.py -- python src/forward.py
+python tests/smoke.py -- java -cp build/java Forward
+
+# 只认 --flag 的内核 用占位符代替追加
+python tests/smoke.py -- node kernel/middle.js --kernel node \
+  --listen-host '{listen_host}' --listen-port '{listen_port}' \
+  --target-host '{target_host}' --target-port '{target_port}'
 ```
+
+没给 `--port-base` 时自动挑空闲端口 并行跑不会互相抢端口
 
 ## 实现上的取舍
 
